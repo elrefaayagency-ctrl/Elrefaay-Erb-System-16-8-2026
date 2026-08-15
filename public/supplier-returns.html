@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>مردودات الموردين — الرقاعي ERP</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Cormorant+Garamond:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --ink-0:#09080a;--ink-1:#0f0d10;--ink-2:#161419;--ink-3:#1e1b22;--ink-4:#27232d;
+  --cream-0:#fdf6ec;--cream-1:#f5e8d0;--cream-2:#e8d5b5;--cream-3:#cbb990;--cream-4:#a89070;
+  --gold-0:#f0c97a;--gold-1:#e8b84a;--gold-2:#d4a030;--gold-border:rgba(232,184,74,0.22);
+  --success:#6fcf8a;--danger:#f08080;--warn:#f0c47a;--info:#7ab5f0;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--ink-0);color:var(--cream-1);font-family:'Tajawal',sans-serif;direction:rtl;min-height:100vh;}
+a{color:inherit;}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 20px 60px;}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px;}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand .logo{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,var(--gold-0),var(--gold-2));display:flex;align-items:center;justify-content:center;font-size:18px;}
+.brand h1{font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--gold-0);}
+.brand .sub{font-size:11px;color:var(--cream-4);letter-spacing:.08em;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;border:0.5px solid var(--gold-border);background:var(--ink-3);color:var(--cream-1);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;}
+.btn:hover{background:var(--ink-4);}
+.btn-primary{background:linear-gradient(135deg,var(--gold-0),var(--gold-2));color:var(--ink-0);border:none;}
+.btn-danger{background:rgba(240,128,128,0.14);color:var(--danger);border-color:rgba(240,128,128,0.3);}
+.btn-sm{padding:6px 11px;font-size:12px;}
+.tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap;}
+.tab{padding:8px 14px;border-radius:8px;border:0.5px solid var(--gold-border);background:var(--ink-2);color:var(--cream-3);font-size:12px;font-weight:600;cursor:pointer;}
+.tab.active{background:rgba(232,184,74,0.12);color:var(--gold-0);border-color:rgba(232,184,74,0.4);}
+.card{background:var(--ink-2);border:0.5px solid var(--gold-border);border-radius:10px;padding:16px;margin-bottom:14px;}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px;}
+.kpi .lbl{font-size:10px;color:var(--cream-4);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;}
+.kpi .val{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;color:var(--gold-0);}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+select,input,textarea{background:var(--ink-3);border:0.5px solid var(--gold-border);color:var(--cream-1);border-radius:6px;padding:8px 10px;font-family:inherit;font-size:13px;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:right;padding:10px;font-size:11px;color:var(--cream-4);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--gold-border);}
+td{padding:10px;border-bottom:0.5px solid rgba(232,184,74,0.08);}
+tr.row{cursor:pointer;}
+tr.row:hover{background:rgba(232,184,74,0.04);}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:700;}
+.b-gold{background:rgba(232,184,74,0.16);color:var(--gold-0);}
+.b-blue{background:rgba(122,181,240,0.16);color:var(--info);}
+.b-success{background:rgba(111,207,138,0.16);color:var(--success);}
+.b-danger{background:rgba(240,128,128,0.16);color:var(--danger);}
+.b-muted{background:rgba(255,255,255,0.06);color:var(--cream-4);}
+.empty{padding:50px;text-align:center;color:var(--cream-4);}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.75);display:none;align-items:center;justify-content:center;z-index:1000;padding:20px;overflow:auto;}
+.modal-bg.open{display:flex;}
+.modal{background:var(--ink-2);border:0.5px solid var(--gold-border);border-radius:12px;padding:24px;width:100%;max-width:560px;max-height:90vh;overflow:auto;}
+.modal h2{font-family:'Cormorant Garamond',serif;font-size:19px;color:var(--gold-0);margin-bottom:16px;}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:11px;color:var(--cream-4);margin-bottom:5px;}
+.field input,.field select,.field textarea{width:100%;}
+.row-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap;}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;margin-bottom:12px;}
+.detail-grid .d-lbl{color:var(--cream-4);}
+.timeline{display:flex;flex-direction:column;gap:8px;}
+.timeline .ev{padding:9px 12px;background:var(--ink-3);border-radius:6px;font-size:12px;}
+.timeline .ev .action{color:var(--gold-0);font-weight:700;}
+.msg{padding:10px 14px;border-radius:6px;margin-bottom:12px;font-size:13px;}
+.msg.err{background:rgba(240,128,128,0.15);color:var(--danger);}
+.msg.ok{background:rgba(111,207,138,0.15);color:var(--success);}
+.login-notice{text-align:center;padding:80px 20px;color:var(--cream-3);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <div class="logo">🔧</div>
+      <div><h1>مردودات الموردين</h1><div class="sub">SUPPLIER RETURNS · VENDOR RMA</div></div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <a href="/" class="btn btn-sm">← رجوع للنظام</a>
+      <button class="btn btn-primary btn-sm" onclick="openCreateModal()">+ مردود جديد</button>
+    </div>
+  </div>
+
+  <div id="loginNotice" class="login-notice" style="display:none;">
+    يجب تسجيل الدخول من النظام الأساسي أولاً. <a href="/" style="color:var(--gold-0);text-decoration:underline;">اضغط هنا لتسجيل الدخول</a>
+  </div>
+
+  <div id="app" style="display:none;">
+    <div class="grid4" id="kpis"></div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="list" onclick="switchTab('list')">القائمة</button>
+      <button class="tab" data-tab="reports" onclick="switchTab('reports')">التقارير</button>
+    </div>
+
+    <div id="tabList">
+      <div class="filters">
+        <select id="fStatus" onchange="loadList()">
+          <option value="">كل الحالات</option>
+        </select>
+        <select id="fKind" onchange="loadList()">
+          <option value="">كل الأنواع</option>
+          <option value="repair">إصلاح</option>
+          <option value="defective">تالف تماماً</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--cream-3);">
+          <input type="checkbox" id="fOverdue" onchange="loadList()"/> المتأخرة فقط
+        </label>
+        <span id="listCount" style="margin-right:auto;align-self:center;font-size:12px;color:var(--cream-4);"></span>
+      </div>
+      <div class="card" style="padding:0;overflow:auto;">
+        <table id="listTable">
+          <thead><tr><th>رقم المردود</th><th>المورد</th><th>النوع</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>موعد الإرجاع</th><th></th></tr></thead>
+          <tbody id="listBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tabReports" style="display:none;">
+      <div class="card">
+        <h2 style="font-family:'Cormorant Garamond',serif;color:var(--gold-0);margin-bottom:12px;">أداء الموردين</h2>
+        <div style="overflow:auto;">
+          <table id="supplierReportTable">
+            <thead><tr><th>المورد</th><th>الإجمالي</th><th>إصلاح</th><th>تالف</th><th>مفتوح</th><th>إجمالي الاسترداد</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2 style="font-family:'Cormorant Garamond',serif;color:var(--gold-0);margin-bottom:12px;">الأكثر عرضة للأعطال (حسب المنتج)</h2>
+        <div style="overflow:auto;">
+          <table id="productReportTable">
+            <thead><tr><th>المنتج</th><th>SKU</th><th>عدد المردودات</th><th>الكمية</th><th>تالف</th><th>إصلاح</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2 style="font-family:'Cormorant Garamond',serif;color:var(--gold-0);margin-bottom:12px;">مردودات متأخرة عن موعد الإرجاع</h2>
+        <div style="overflow:auto;">
+          <table id="overdueTable">
+            <thead><tr><th>رقم المردود</th><th>المورد</th><th>موعد الإرجاع المتوقع</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <button class="btn btn-sm" onclick="window.print()">🖨️ طباعة التقارير</button>
+    </div>
+  </div>
+</div>
+
+<!-- تفاصيل المردود -->
+<div class="modal-bg" id="detailModal" onclick="event.target===this&&closeDetail()">
+  <div class="modal" style="max-width:640px;" id="detailBody"></div>
+</div>
+
+<!-- إنشاء مردود يدوي -->
+<div class="modal-bg" id="createModal" onclick="event.target===this&&closeCreateModal()">
+  <div class="modal">
+    <h2>مردود مورد جديد</h2>
+    <div id="createMsg"></div>
+    <div class="field"><label>المورد *</label><select id="cSupplier"></select></div>
+    <div class="field"><label>المخزن *</label><select id="cLocation"></select></div>
+    <div class="field"><label>نوع المردود</label>
+      <select id="cKind"><option value="repair">إصلاح</option><option value="defective">تالف تماماً</option></select>
+    </div>
+    <div class="field"><label>المنتج *</label><select id="cProduct"></select></div>
+    <div class="field"><label>الكمية *</label><input type="number" id="cQty" min="0.01" step="0.01" value="1"/></div>
+    <div class="field"><label>سبب المردود</label><input id="cReason" placeholder="عيب تصنيع..."/></div>
+    <div class="field"><label>تاريخ الإرجاع المتوقع</label><input type="date" id="cExpected"/></div>
+    <div class="field"><label>ملاحظات</label><textarea id="cNotes" rows="2"></textarea></div>
+    <div class="row-actions">
+      <button class="btn" onclick="closeCreateModal()">إلغاء</button>
+      <button class="btn btn-primary" onclick="submitCreate()">إنشاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+const TOKEN = localStorage.getItem('token');
+const STATUS_LABELS = {
+  pending_pickup:'بانتظار استلام المورد', notified:'تم إخطار المورد', picked_up:'تم استلام المورد للمنتج',
+  under_repair:'قيد الإصلاح عند المورد', ready_for_return:'جاهز للإرجاع من المورد',
+  returned_to_warehouse:'رجع للمستودع — بانتظار الفحص', closed:'مغلق', refused:'رفض المورد الاستلام',
+  lost:'مفقود', cancelled:'ملغي',
+};
+const STATUS_BADGE = {
+  pending_pickup:'b-muted', notified:'b-blue', picked_up:'b-blue', under_repair:'b-gold',
+  ready_for_return:'b-gold', returned_to_warehouse:'b-blue', closed:'b-success',
+  refused:'b-danger', lost:'b-danger', cancelled:'b-danger',
+};
+
+if (!TOKEN) {
+  document.getElementById('loginNotice').style.display = 'block';
+} else {
+  document.getElementById('app').style.display = 'block';
+  init();
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + TOKEN, ...(opts.headers||{}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'حدث خطأ');
+  return data;
+}
+
+function fmtDate(d){ if(!d) return '—'; try{ return new Date(d).toLocaleDateString('ar-EG',{year:'numeric',month:'short',day:'numeric'});}catch{return d;} }
+function fmt(n){ return (Number(n)||0).toLocaleString('ar-EG',{minimumFractionDigits:0,maximumFractionDigits:2}); }
+
+async function init() {
+  const statusSel = document.getElementById('fStatus');
+  Object.entries(STATUS_LABELS).forEach(([k,v]) => {
+    const o = document.createElement('option'); o.value = k; o.textContent = v; statusSel.appendChild(o);
+  });
+  await Promise.all([loadList(), loadKpis()]);
+  const [suppliers, locations, products] = await Promise.all([
+    api('/suppliers'), api('/locations'), api('/products'),
+  ]);
+  fillSelect('cSupplier', suppliers.suppliers, s => `${s.name} (${s.code})`);
+  fillSelect('cLocation', locations.locations.filter(l=>l.is_active), l => l.name);
+  fillSelect('cProduct', products.products.filter(p=>p.is_active), p => `${p.name} (${p.sku})`);
+}
+function fillSelect(id, arr, labelFn) {
+  const el = document.getElementById(id); el.innerHTML = '';
+  arr.forEach(item => { const o = document.createElement('option'); o.value = item.id; o.textContent = labelFn(item); el.appendChild(o); });
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.getElementById('tabList').style.display = tab === 'list' ? 'block' : 'none';
+  document.getElementById('tabReports').style.display = tab === 'reports' ? 'block' : 'none';
+  if (tab === 'reports') loadReports();
+}
+
+async function loadKpis() {
+  try {
+    const s = await api('/supplier-returns/reports/summary');
+    const outstanding = s.outstanding_count || 0;
+    const overdue = (s.overdue_repairs || []).length;
+    const refunded = s.financial_impact?.total_refunded || 0;
+    const replacements = s.financial_impact?.replacement_count || 0;
+    document.getElementById('kpis').innerHTML = `
+      <div class="card kpi"><div class="lbl">مردودات مفتوحة</div><div class="val" style="color:var(--info)">${outstanding}</div></div>
+      <div class="card kpi"><div class="lbl">متأخرة</div><div class="val" style="color:var(--danger)">${overdue}</div></div>
+      <div class="card kpi"><div class="lbl">إجمالي المسترد</div><div class="val">${fmt(refunded)} ج</div></div>
+      <div class="card kpi"><div class="lbl">استبدالات</div><div class="val" style="color:var(--success)">${replacements}</div></div>
+    `;
+  } catch(e) { console.warn(e); }
+}
+
+async function loadList() {
+  const params = new URLSearchParams();
+  const status = document.getElementById('fStatus').value;
+  const kind = document.getElementById('fKind').value;
+  const overdue = document.getElementById('fOverdue').checked;
+  if (status) params.set('status', status);
+  if (kind) params.set('return_kind', kind);
+  if (overdue) params.set('overdue_only', 'true');
+
+  try {
+    const data = await api('/supplier-returns?' + params.toString());
+    document.getElementById('listCount').textContent = data.count + ' مردود';
+    const tbody = document.getElementById('listBody');
+    if (!data.returns.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="empty">لا توجد مردودات مطابقة</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = data.returns.map(r => `
+      <tr class="row" onclick="openDetail(${r.id})">
+        <td><span class="badge b-gold" style="font-family:monospace;">${r.return_number}</span></td>
+        <td>${r.supplier_name}</td>
+        <td>${r.return_kind === 'repair' ? 'إصلاح' : 'تالف تماماً'}</td>
+        <td><span class="badge ${STATUS_BADGE[r.status]||'b-muted'}">${STATUS_LABELS[r.status]||r.status}</span></td>
+        <td>${fmtDate(r.created_at)}</td>
+        <td>${r.expected_return_date ? fmtDate(r.expected_return_date) : '—'}</td>
+        <td>→</td>
+      </tr>
+    `).join('');
+  } catch(e) { alert(e.message); }
+}
+
+async function loadReports() {
+  try {
+    const [bySupplier, byProduct, summary] = await Promise.all([
+      api('/supplier-returns/reports/by-supplier'),
+      api('/supplier-returns/reports/by-product'),
+      api('/supplier-returns/reports/summary'),
+    ]);
+    document.querySelector('#supplierReportTable tbody').innerHTML = bySupplier.suppliers.map(s => `
+      <tr><td>${s.supplier_name}</td><td>${s.total_returns}</td><td>${s.repair_count}</td>
+      <td>${s.defective_count}</td><td>${s.open_count}</td><td>${fmt(s.total_refunded)} ج</td></tr>
+    `).join('') || `<tr><td colspan="6" class="empty">لا توجد بيانات</td></tr>`;
+
+    document.querySelector('#productReportTable tbody').innerHTML = byProduct.products.map(p => `
+      <tr><td>${p.product_name}</td><td><span class="badge b-muted">${p.sku}</span></td>
+      <td>${p.return_count}</td><td>${fmt(p.total_quantity)}</td><td>${p.defective_count}</td><td>${p.repair_count}</td></tr>
+    `).join('') || `<tr><td colspan="6" class="empty">لا توجد بيانات</td></tr>`;
+
+    document.querySelector('#overdueTable tbody').innerHTML = (summary.overdue_repairs||[]).map(o => `
+      <tr><td>${o.return_number}</td><td>${o.supplier_name}</td><td style="color:var(--danger)">${fmtDate(o.expected_return_date)}</td></tr>
+    `).join('') || `<tr><td colspan="3" class="empty">لا توجد مردودات متأخرة 🎉</td></tr>`;
+  } catch(e) { alert(e.message); }
+}
+
+async function openDetail(id) {
+  const modal = document.getElementById('detailModal');
+  modal.classList.add('open');
+  document.getElementById('detailBody').innerHTML = '<div class="empty">جاري التحميل...</div>';
+  try {
+    const data = await api('/supplier-returns/' + id);
+    renderDetail(data);
+  } catch(e) {
+    document.getElementById('detailBody').innerHTML = `<div class="msg err">${e.message}</div>`;
+  }
+}
+function closeDetail() { document.getElementById('detailModal').classList.remove('open'); }
+
+function renderDetail(data) {
+  const r = data.return, items = data.items, trail = data.audit_trail;
+  const actions = buildActions(r);
+  document.getElementById('detailBody').innerHTML = `
+    <h2>${r.return_number} <span class="badge ${STATUS_BADGE[r.status]||'b-muted'}" style="margin-right:8px;">${STATUS_LABELS[r.status]}</span></h2>
+    <div class="detail-grid">
+      <div><span class="d-lbl">المورد: </span>${r.supplier_name}</div>
+      <div><span class="d-lbl">المخزن: </span>${r.location_name}</div>
+      <div><span class="d-lbl">النوع: </span>${r.return_kind === 'repair' ? 'إصلاح' : 'تالف تماماً'}</div>
+      <div><span class="d-lbl">تاريخ الإنشاء: </span>${fmtDate(r.created_at)}</div>
+      ${r.sales_return_number ? `<div><span class="d-lbl">مرتجع العميل المرتبط: </span>${r.sales_return_number}</div>` : ''}
+      ${r.expected_return_date ? `<div><span class="d-lbl">موعد الإرجاع المتوقع: </span>${fmtDate(r.expected_return_date)}</div>` : ''}
+      ${r.resolution_type ? `<div><span class="d-lbl">التسوية: </span>${r.resolution_type === 'refund' ? 'استرداد ' + fmt(r.refund_amount) + ' ج' : 'استبدال'}</div>` : ''}
+    </div>
+    ${r.reason ? `<div class="msg" style="background:rgba(232,184,74,0.08);color:var(--cream-2);">${r.reason}</div>` : ''}
+    <div style="font-size:11px;color:var(--cream-4);text-transform:uppercase;letter-spacing:.08em;margin:12px 0 8px;">الأصناف</div>
+    <table><thead><tr><th>المنتج</th><th>الكمية</th><th>الحالة</th></tr></thead><tbody>
+      ${items.map(it => `<tr><td>${it.product_name} <span style="color:var(--cream-4);font-size:11px;">(${it.sku})</span></td><td>${fmt(it.quantity)}</td><td>${it.condition==='defective'?'تالف':it.condition==='needs_repair'?'يحتاج إصلاح':'تلف شحن'}</td></tr>`).join('')}
+    </tbody></table>
+    <div class="row-actions">${actions}</div>
+    <div style="font-size:11px;color:var(--cream-4);text-transform:uppercase;letter-spacing:.08em;margin:16px 0 8px;">سجل التدقيق</div>
+    <div class="timeline">
+      ${trail.map(t => `<div class="ev"><span class="action">${t.action}</span> — ${t.user_name||'النظام'} — <span style="color:var(--cream-4)">${fmtDate(t.created_at)}</span></div>`).join('') || '<div class="empty">لا يوجد سجل بعد</div>'}
+    </div>
+  `;
+}
+
+function buildActions(r) {
+  const btns = [];
+  if (['pending_pickup','notified'].includes(r.status)) {
+    btns.push(`<button class="btn btn-sm" onclick="sendWhatsapp(${r.id})">📱 واتساب للمورد</button>`);
+  }
+  if (r.status === 'pending_pickup') {
+    btns.push(`<button class="btn btn-sm" onclick="doAction(${r.id},'notify')">✓ تم الإخطار</button>`);
+  }
+  if (['pending_pickup','notified'].includes(r.status)) {
+    btns.push(`<button class="btn btn-primary btn-sm" onclick="promptPickup(${r.id})">🚚 المورد استلم</button>`);
+  }
+  if (r.status === 'under_repair') {
+    btns.push(`<button class="btn btn-sm" onclick="doAction(${r.id},'ready-for-return','PUT')">✓ جاهز للإرجاع</button>`);
+  }
+  if (['picked_up','under_repair','ready_for_return'].includes(r.status)) {
+    btns.push(`<button class="btn btn-primary btn-sm" onclick="promptReceive(${r.id})">📥 استلام + فحص</button>`);
+  }
+  if (r.status === 'returned_to_warehouse' && r.return_kind === 'repair') {
+    btns.push(`<button class="btn btn-primary btn-sm" onclick="doAction(${r.id},'close-repair')">✓ إغلاق (تم الإصلاح)</button>`);
+  }
+  if (r.return_kind === 'defective' && ['picked_up','returned_to_warehouse'].includes(r.status)) {
+    btns.push(`<button class="btn btn-primary btn-sm" onclick="promptResolve(${r.id},'refund')">💰 استرداد</button>`);
+    btns.push(`<button class="btn btn-primary btn-sm" onclick="promptResolve(${r.id},'replacement')">🔁 استبدال</button>`);
+  }
+  if (!['closed','cancelled'].includes(r.status)) {
+    btns.push(`<button class="btn btn-danger btn-sm" onclick="promptRefuse(${r.id})">رفض المورد</button>`);
+    btns.push(`<button class="btn btn-danger btn-sm" onclick="doAction(${r.id},'cancel','PUT')">إلغاء</button>`);
+  }
+  return btns.join('');
+}
+
+async function doAction(id, path, method='POST', body) {
+  try {
+    await api(`/supplier-returns/${id}/${path}`, { method, body });
+    await openDetail(id); await loadList(); await loadKpis();
+  } catch(e) { alert(e.message); }
+}
+async function sendWhatsapp(id) {
+  try {
+    const phone = prompt('رقم واتساب المورد (اختياري، مثال 201012345678):') || '';
+    const data = await api(`/supplier-returns/${id}/whatsapp${phone ? '?phone='+encodeURIComponent(phone) : ''}`);
+    window.open(data.url, '_blank');
+    await doAction(id, 'notify');
+  } catch(e) { alert(e.message); }
+}
+function promptPickup(id) {
+  const expected = prompt('تاريخ الإرجاع المتوقع (YYYY-MM-DD):') || null;
+  doAction(id, 'pickup', 'POST', { pickup_date: new Date().toISOString().split('T')[0], expected_return_date: expected });
+}
+function promptReceive(id) {
+  const notes = prompt('ملاحظات الفحص (اختياري):') || null;
+  doAction(id, 'receive', 'POST', { inspection_notes: notes });
+}
+function promptResolve(id, type) {
+  let amount = null;
+  if (type === 'refund') amount = prompt('قيمة الاسترداد (اتركه فارغاً لاحتساب تلقائي):');
+  if (!confirm(type === 'refund' ? 'تأكيد تسجيل الاسترداد من المورد؟' : 'تأكيد استلام بديل من المورد؟')) return;
+  doAction(id, 'resolve', 'POST', { resolution_type: type, refund_amount: amount ? parseFloat(amount) : undefined });
+}
+function promptRefuse(id) {
+  const notes = prompt('سبب رفض المورد:') || null;
+  doAction(id, 'refuse', 'PUT', { notes });
+}
+
+function openCreateModal() {
+  document.getElementById('createModal').classList.add('open');
+  document.getElementById('createMsg').innerHTML = '';
+}
+function closeCreateModal() { document.getElementById('createModal').classList.remove('open'); }
+async function submitCreate() {
+  const body = {
+    supplier_id: parseInt(document.getElementById('cSupplier').value),
+    location_id: parseInt(document.getElementById('cLocation').value),
+    return_kind: document.getElementById('cKind').value,
+    reason: document.getElementById('cReason').value || null,
+    expected_return_date: document.getElementById('cExpected').value || null,
+    notes: document.getElementById('cNotes').value || null,
+    items: [{ product_id: parseInt(document.getElementById('cProduct').value), quantity: parseFloat(document.getElementById('cQty').value) }],
+  };
+  try {
+    await api('/supplier-returns', { method: 'POST', body });
+    closeCreateModal();
+    await loadList(); await loadKpis();
+  } catch(e) {
+    document.getElementById('createMsg').innerHTML = `<div class="msg err">${e.message}</div>`;
+  }
+}
+</script>
+</body>
+</html>

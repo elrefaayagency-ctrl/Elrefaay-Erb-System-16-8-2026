@@ -159,10 +159,15 @@ router.post('/', authorize('admin', 'manager', 'warehouse'), upload.single('imag
       description,
       initial_quantities, // JSON string: [{location_id, quantity}]
       location_thresholds, // JSON string: [{location_id, min_stock_threshold}] — يُستخدم فقط لو low_stock_mode = per_location
+      color, // اختياري: white | gold | black
     } = req.body;
 
     if (!name) {
       return res.status(400).json({ error: 'اسم المنتج مطلوب' });
+    }
+
+    if (color && !['white','gold','black'].includes(color)) {
+      return res.status(400).json({ error: 'لون المنتج غير صحيح' });
     }
 
     if (low_stock_mode && !['global', 'per_location'].includes(low_stock_mode)) {
@@ -198,8 +203,8 @@ router.post('/', authorize('admin', 'manager', 'warehouse'), upload.single('imag
 
     const newProductId = await transaction(async () => {
       const productId = await insert(
-        `INSERT INTO products (sku, barcode, name, name_en, category_id, unit, allow_fractional_qty, cost_price, sale_price, min_stock_threshold, low_stock_mode, description, image_path)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO products (sku, barcode, name, name_en, category_id, unit, allow_fractional_qty, cost_price, sale_price, min_stock_threshold, low_stock_mode, description, image_path, color)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           sku,
           barcode,
@@ -214,6 +219,7 @@ router.post('/', authorize('admin', 'manager', 'warehouse'), upload.single('imag
           low_stock_mode === 'per_location' ? 'per_location' : 'global',
           description || null,
           imagePath,
+          color || null,
         ]
       );
 
@@ -300,10 +306,14 @@ router.put('/:id', authorize('admin', 'manager', 'warehouse'), upload.single('im
       description,
       is_active,
       location_thresholds, // JSON string: [{location_id, min_stock_threshold}]
+      color, // اختياري: white | gold | black
     } = req.body;
 
     if (low_stock_mode && !['global', 'per_location'].includes(low_stock_mode)) {
       return res.status(400).json({ error: 'نمط تنبيه المخزون غير صحيح' });
+    }
+    if (color && !['white','gold','black'].includes(color)) {
+      return res.status(400).json({ error: 'لون المنتج غير صحيح' });
     }
 
     if (sku && sku !== existing.sku) {
@@ -327,11 +337,12 @@ router.put('/:id', authorize('admin', 'manager', 'warehouse'), upload.single('im
     }
 
     await transaction(async () => {
+      const colorValue = color !== undefined ? (color || null) : existing.color;
       await run(
         `UPDATE products SET
           sku = ?, barcode = ?, name = ?, name_en = ?, category_id = ?, unit = ?,
           allow_fractional_qty = ?, cost_price = ?, sale_price = ?, min_stock_threshold = ?,
-          low_stock_mode = ?, description = ?, image_path = ?, is_active = ?, updated_at = datetime('now')
+          low_stock_mode = ?, description = ?, image_path = ?, is_active = ?, color = ?, updated_at = datetime('now')
          WHERE id = ?`,
         [
           sku ?? existing.sku,
@@ -348,6 +359,7 @@ router.put('/:id', authorize('admin', 'manager', 'warehouse'), upload.single('im
           description ?? existing.description,
           imagePath,
           is_active !== undefined ? (is_active === 'true' || is_active === true ? 1 : 0) : existing.is_active,
+          colorValue,
           id,
         ]
       );

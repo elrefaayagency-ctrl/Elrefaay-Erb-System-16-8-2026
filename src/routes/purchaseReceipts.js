@@ -8,7 +8,6 @@ const { logAction }                          = require('../utils/auditLog');
 const { getAllowedLocationIds }              = require('../utils/locationPermissions');
 const { round2 }                             = require('../utils/money');
 const eventBus = require('../utils/eventBus');
-
 router.use(authenticate);
 
 const { nextDocumentNumber } = require('../utils/sequenceGenerator');

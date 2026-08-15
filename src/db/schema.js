@@ -968,3 +968,200 @@ async function migratePerformanceIndexes() {
 
 module.exports.createPhase4Schema = createPhase4Schema;
 module.exports.migratePerformanceIndexes = migratePerformanceIndexes;
+
+// ═══════════════════════════════════════════════════════════════════════
+// ⏸ مرحلة مستقبلية (غير مُفعَّلة حالياً) — تتبّع دفعات المخزون
+// (Inventory Lots) + مردودات الموردين (Supplier Returns / Vendor RMA)
+// ═══════════════════════════════════════════════════════════════════════
+// الدوال دي متسيبة هنا عمداً لمرحلة تطوير مستقبلية، لكنها *غير مستدعاة*
+// من server.js حالياً — يعني معندهاش أي أثر على قاعدة البيانات أو على
+// أي شاشة يشوفها المستخدم في النسخة الحالية. لو المرحلة المتقدمة دي
+// اتفعّلت تاني يوماً، الكود جاهز، لكن لحد ما يحصل ده هي كود خامل تماماً.
+// ═══════════════════════════════════════════════════════════════════════
+//
+// ─── المشكلة اللي بنحلها هنا بالظبط ───
+// جدول inventory الحالي بيخزن رقم واحد بس: "كام قطعة من المنتج X في
+// المخزن Y". ده كافٍ تماماً لعرض المخزون والبيع، لكنه مش كافٍ لمعرفة
+// "القطعة اللي اترجعت من العميل جت أصلاً من أنهي مورد؟" لو أكتر من مورد
+// وردوا نفس المنتج بأوقات مختلفة.
+//
+// الحل المعياري في أي ERP احترافي (SAP/NetSuite/Odoo) هو "دفعات استلام"
+// (Lots/Batches): كل عملية استلام بضاعة من مورد بتولّد سجل "دفعة" خاص بيها
+// (كمية + مورد + تكلفة + تاريخ)، والبيع بيستهلك من الدفعات الأقدم أولاً
+// (FIFO) — فيه سجل دائم يربط كل وحدة اتباعت بمصدرها الأصلي.
+//
+// ─── قرار معماري مهم: هذا نظام إضافي (additive) وليس بديلاً ───
+// جدول inventory (الكمية الإجمالية لكل منتج/مخزن) يفضل هو المصدر الوحيد
+// للحقيقة بالنسبة لـ "كام قطعة متاحة للبيع دلوقتي" — كل الشاشات الحالية
+// (المخزون، الفواتير، التنبيهات...) تفضل شغالة بالظبط زي ما هي من غير أي
+// تعديل. جدول inventory_lots طبقة موازية *تتبعية* بس، بتتزامن معاه في كل
+// عملية دخول/خروج مخزون، لكن لا تكسر ولا تغيّر أي منطق موجود. لو دفعة
+// معينة مالهاش سجل (مخزون قديم من قبل هذا التحديث، أو تعديل يدوي)، البيع
+// والمرتجعات تفضل شغالة عادي (fallback "دفعة غير معروفة المصدر") من غير
+// أي خطأ — توافق كامل مع البيانات القديمة.
+async function migrateInventoryLotsSchema() {
+  // ─── دفعات الاستلام — الوحدة الأساسية للتتبع ───
+  await run(`
+    CREATE TABLE IF NOT EXISTS inventory_lots (
+      id SERIAL PRIMARY KEY,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      location_id INTEGER NOT NULL REFERENCES locations(id),
+      supplier_id INTEGER REFERENCES suppliers(id),
+      po_id INTEGER REFERENCES purchase_orders(id),
+      receipt_id INTEGER REFERENCES purchase_receipts(id),
+      receipt_item_id INTEGER REFERENCES purchase_receipt_items(id),
+      source_type TEXT NOT NULL DEFAULT 'purchase_receipt'
+        CHECK(source_type IN ('purchase_receipt','manual_adjustment','supplier_replacement','opening_stock')),
+      qty_received DOUBLE PRECISION NOT NULL,
+      qty_remaining DOUBLE PRECISION NOT NULL,
+      unit_cost DOUBLE PRECISION NOT NULL DEFAULT 0,
+      received_date TEXT NOT NULL DEFAULT (date('now')),
+      notes TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+  `);
+  await run(`CREATE INDEX IF NOT EXISTS idx_lots_product_location ON inventory_lots(product_id, location_id);`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_lots_supplier         ON inventory_lots(supplier_id);`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_lots_remaining        ON inventory_lots(product_id, location_id, qty_remaining);`);
+
+  // ─── ربط كل بند فاتورة بيع بالدفعة (الدفعات) اللي اتخصمت منها فعلياً ───
+  // بيسمح ببند واحد يتغطى من أكتر من دفعة (لو الدفعة الأقدم كميتها أقل من
+  // كمية البيع المطلوبة) — فريدة (invoice_item_id, lot_id) عشان نقدر نجمع
+  // الكميات بسهولة لو استُدعيت العملية بالغلط مرتين لنفس البند.
+  await run(`
+    CREATE TABLE IF NOT EXISTS invoice_item_lot_allocations (
+      id SERIAL PRIMARY KEY,
+      invoice_item_id INTEGER NOT NULL REFERENCES invoice_items(id) ON DELETE CASCADE,
+      lot_id INTEGER REFERENCES inventory_lots(id),
+      supplier_id INTEGER REFERENCES suppliers(id),
+      quantity DOUBLE PRECISION NOT NULL,
+      unit_cost DOUBLE PRECISION NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(invoice_item_id, lot_id)
+    );
+  `);
+  await run(`CREATE INDEX IF NOT EXISTS idx_lot_alloc_invitem ON invoice_item_lot_allocations(invoice_item_id);`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_lot_alloc_supplier ON invoice_item_lot_allocations(supplier_id);`);
+
+  console.log('✓ تم إنشاء جداول تتبّع دفعات المخزون (Inventory Lots)');
+}
+module.exports.migrateInventoryLotsSchema = migrateInventoryLotsSchema;
+
+// ─── مردودات الموردين (Supplier Returns / Vendor RMA) ───
+async function migrateSupplierReturnsSchema() {
+  // رصيد دائن للمورد — نفس مبدأ customers.store_credit_balance بالظبط:
+  // بيتراكم لما مورد يرد فلوس مرتجع ومفيش أمر شراء مفتوح نخصم منه المبلغ
+  // (يعني إحنا خلاص دفعنا كل حاجة له)، فبدل ما نمسك فلوس نقدية فعلياً،
+  // بيتسجل كرصيد دائن يُستخدم في تسوية مدفوعات مستقبلية لنفس المورد.
+  const creditCol = await get(
+    `SELECT column_name FROM information_schema.columns
+     WHERE table_name = 'suppliers' AND column_name = 'store_credit_balance'`
+  );
+  if (!creditCol) {
+    await run(`ALTER TABLE suppliers ADD COLUMN store_credit_balance DOUBLE PRECISION NOT NULL DEFAULT 0;`);
+    console.log('✓ ترحيل: تمت إضافة عمود store_credit_balance لجدول suppliers');
+  }
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS supplier_returns (
+      id SERIAL PRIMARY KEY,
+      return_number TEXT NOT NULL UNIQUE,
+      supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
+      location_id INTEGER NOT NULL REFERENCES locations(id),
+      sales_return_id INTEGER REFERENCES sales_returns(id),
+      po_id INTEGER REFERENCES purchase_orders(id),
+      source_receipt_id INTEGER REFERENCES purchase_receipts(id),
+
+      -- حالة دورة الحياة الكاملة (شوف الرسم في الطلب الأصلي):
+      -- pending_pickup → notified → picked_up → under_repair → ready_for_return
+      -- → returned_to_warehouse → closed
+      -- مسارات بديلة: refused / lost / cancelled (نهائية، بتحتاج مراجعة يدوية)
+      status TEXT NOT NULL DEFAULT 'pending_pickup' CHECK(status IN (
+        'pending_pickup','notified','picked_up','under_repair','ready_for_return',
+        'returned_to_warehouse','closed','refused','lost','cancelled'
+      )),
+
+      -- طبيعة المرتجع: إصلاح (المنتج هيرجع لنفس الحالة) أو تالف تماماً
+      -- (المسار الوحيد بعدها هو استرداد أو استبدال — مفيش "إصلاح")
+      return_kind TEXT NOT NULL DEFAULT 'repair' CHECK(return_kind IN ('repair','defective')),
+
+      -- التسوية النهائية — إلزامية فقط لما return_kind = 'defective' ووصل closed
+      resolution_type TEXT CHECK(resolution_type IN ('refund','replacement') OR resolution_type IS NULL),
+      refund_amount DOUBLE PRECISION NOT NULL DEFAULT 0,
+      refund_method TEXT CHECK(refund_method IN ('cash','supplier_credit') OR refund_method IS NULL),
+      replacement_lot_id INTEGER REFERENCES inventory_lots(id),
+
+      reason TEXT,
+      notes TEXT,
+      customer_reference TEXT, -- لتوضيح السياق للمورد وقت التواصل (رقم فاتورة العميل مثلاً)
+
+      pickup_date TEXT,
+      expected_return_date TEXT,
+      actual_return_date TEXT,
+
+      whatsapp_sent_at TEXT,
+      whatsapp_sent_count INTEGER NOT NULL DEFAULT 0,
+
+      user_id INTEGER REFERENCES users(id),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+  `);
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS supplier_return_items (
+      id SERIAL PRIMARY KEY,
+      supplier_return_id INTEGER NOT NULL REFERENCES supplier_returns(id) ON DELETE CASCADE,
+      product_id INTEGER NOT NULL REFERENCES products(id),
+      lot_id INTEGER REFERENCES inventory_lots(id), -- الدفعة الأصلية المصدر (لو معروفة)
+      sales_return_item_id INTEGER REFERENCES sales_return_items(id),
+      quantity DOUBLE PRECISION NOT NULL,
+      unit_cost DOUBLE PRECISION NOT NULL DEFAULT 0,
+      condition TEXT NOT NULL DEFAULT 'needs_repair'
+        CHECK(condition IN ('needs_repair','defective','damaged_shipping')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+  `);
+
+  await run(`CREATE INDEX IF NOT EXISTS idx_sup_returns_supplier ON supplier_returns(supplier_id);`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_sup_returns_status   ON supplier_returns(status);`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_sup_returns_sales    ON supplier_returns(sales_return_id);`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_sup_returns_created  ON supplier_returns(created_at);`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_sup_return_items_ret ON supplier_return_items(supplier_return_id);`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_sup_return_items_prd ON supplier_return_items(product_id);`);
+
+  console.log('✓ تم إنشاء جداول مردودات الموردين (Supplier Returns / Vendor RMA)');
+}
+module.exports.migrateSupplierReturnsSchema = migrateSupplierReturnsSchema;
+
+// ─── لون المنتج (خاصية اختيارية) — أبيض / ذهبي / أسود ───
+async function migrateProductColorSchema() {
+  const col = await get(
+    `SELECT column_name FROM information_schema.columns
+     WHERE table_name = 'products' AND column_name = 'color'`
+  );
+  if (!col) {
+    await run(`ALTER TABLE products ADD COLUMN color TEXT CHECK(color IN ('white','gold','black') OR color IS NULL);`);
+    console.log('✓ ترحيل: تمت إضافة عمود color (لون المنتج) لجدول products');
+  }
+}
+module.exports.migrateProductColorSchema = migrateProductColorSchema;
+
+// ─── توسيع طرق دفع المورد لتشمل استخدام رصيد مردودات سابقة (store_credit) ───
+// نفس مبدأ customer_payments بالظبط — يغلق الحلقة: مورد ياخد رصيد دائن من
+// مردود مورد (Vendor RMA)، ويتطبّق تلقائياً على أمر شراء جديد.
+async function migrateSupplierStoreCreditSchema() {
+  try {
+    const payMethodCheck = await get(`
+      SELECT pg_get_constraintdef(oid) as def FROM pg_constraint
+      WHERE conrelid = 'supplier_payments'::regclass AND contype = 'c' AND conname LIKE '%payment_method%'
+    `);
+    if (payMethodCheck && !payMethodCheck.def.includes('store_credit')) {
+      await run(`ALTER TABLE supplier_payments DROP CONSTRAINT IF EXISTS supplier_payments_payment_method_check;`);
+      await run(`ALTER TABLE supplier_payments ADD CONSTRAINT supplier_payments_payment_method_check
+        CHECK(payment_method IN ('cash','bank_transfer','cheque','vodafone_cash','instapay','other','store_credit'));`);
+      console.log('✓ ترحيل: تم توسيع طرق دفع المورد لتشمل رصيد مردودات الموردين');
+    }
+  } catch (e) { /* تجاهل بأمان */ }
+}
+module.exports.migrateSupplierStoreCreditSchema = migrateSupplierStoreCreditSchema;

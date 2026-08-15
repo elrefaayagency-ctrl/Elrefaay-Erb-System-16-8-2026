@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>مؤسـسـة الرقـاعـي للنجف والاضاءة</title>
+<title>مؤسـسـة الرفـاعـي للنجف والاضاءة</title>
 
 <!-- ═══ PWA — Manifest، الأيقونات، وألوان الهوية ═══ -->
 <link rel="manifest" href="/manifest.json"/>
@@ -16,7 +16,7 @@
      يدوياً عشان "إضافة للشاشة الرئيسية" تشتغل بشكل شبه-native هناك كمان -->
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<meta name="apple-mobile-web-app-title" content="الرقاعي ERP"/>
+<meta name="apple-mobile-web-app-title" content="الرفاعي ERP"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -607,6 +607,44 @@ body {
 
 /* Form Controls */
 .form-group { margin-bottom: var(--s-md); }
+
+/* ═══ محدِّد لون المنتج — سواتش متحركة ═══ */
+.color-swatch {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  cursor: pointer; padding: 8px; border-radius: var(--r-md);
+  border: 1.5px solid transparent; transition: all 0.2s cubic-bezier(.4,0,.2,1);
+}
+.color-swatch:hover { transform: translateY(-2px); }
+.color-swatch .dot {
+  width: 34px; height: 34px; border-radius: 50%; position: relative;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15), 0 2px 8px rgba(0,0,0,0.35);
+  transition: all 0.25s cubic-bezier(.4,0,.2,1);
+}
+.color-swatch.selected { border-color: rgba(232,184,74,0.4); background: rgba(232,184,74,0.08); }
+.color-swatch.selected .dot { transform: scale(1.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25), 0 0 0 3px rgba(232,184,74,0.35), 0 2px 10px rgba(0,0,0,0.4); }
+.color-swatch.selected .dot::after {
+  content: '✓'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 900; animation: swatchPop 0.25s cubic-bezier(.4,0,.2,1);
+}
+.color-swatch[data-color="white"] .dot { background: linear-gradient(145deg, #fdfdfd, #e8e8e8); }
+.color-swatch[data-color="white"] .dot::after { color: #222; }
+.color-swatch[data-color="gold"] .dot { background: linear-gradient(145deg, #f0c97a, #c99a3a); }
+.color-swatch[data-color="gold"] .dot::after { color: #2a1d05; }
+.color-swatch[data-color="black"] .dot { background: linear-gradient(145deg, #3a3a3a, #0a0a0a); }
+.color-swatch[data-color="black"] .dot::after { color: #f0c97a; }
+.color-swatch .lbl { font-size: 0.68rem; color: var(--cream-4); }
+.color-swatch.selected .lbl { color: var(--gold-0); font-weight: 700; }
+@keyframes swatchPop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.product-color-badge {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 0.7rem;
+  padding: 2px 9px 2px 3px; border-radius: 999px; background: rgba(255,255,255,0.05);
+  color: var(--cream-3); border: 0.5px solid rgba(255,255,255,0.08);
+}
+.product-color-badge .dot { width: 11px; height: 11px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2); }
+.product-color-badge[data-color="white"] .dot { background: linear-gradient(145deg, #fdfdfd, #e0e0e0); }
+.product-color-badge[data-color="gold"] .dot { background: linear-gradient(145deg, #f0c97a, #c99a3a); }
+.product-color-badge[data-color="black"] .dot { background: linear-gradient(145deg, #3a3a3a, #0a0a0a); }
 
 .form-label {
   display: block;
@@ -1815,6 +1853,57 @@ table.rdv-compact-table tbody td { padding: 11px var(--s-sm); font-size: 0.82rem
   border: 0.5px solid rgba(220,90,90,0.35); border-radius: 999px; padding: 6px 16px;
   font-size: 0.78rem; font-family: 'Tajawal', sans-serif;
 }
+
+/* ═══ iOS/iPadOS Safari — بانر "إضافة للشاشة الرئيسية" ═══
+   سفاري ما بتدعمش beforeinstallprompt إطلاقاً (قرار متعمد من آبل)، فمفيش
+   طريقة تقنية لعرض نافذة تثبيت تلقائية زي كروم/إيدج. البديل الوحيد
+   المتاح هو دليل واضح يشرح للمستخدم يعمل إيه بنفسه عبر قائمة المشاركة. */
+#pwaIosBanner {
+  position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 9999;
+  display: none; align-items: center; gap: 12px;
+  background: var(--ink-2); border: 0.5px solid rgba(232,184,74,0.3);
+  border-radius: 14px; padding: 12px 14px;
+  box-shadow: 0 10px 34px rgba(0,0,0,0.45);
+  font-family: 'Tajawal', sans-serif;
+}
+#pwaIosBanner .ios-icon {
+  width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--gold-0), var(--gold-2));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+}
+#pwaIosBanner .ios-text { flex: 1; min-width: 0; }
+#pwaIosBanner .ios-title { font-size: 0.85rem; font-weight: 700; color: var(--cream-1); margin-bottom: 2px; }
+#pwaIosBanner .ios-sub { font-size: 0.74rem; color: var(--cream-3); line-height: 1.5; }
+#pwaIosBanner .ios-sub b { color: var(--gold-0); }
+#pwaIosBanner button.ios-close {
+  background: none; border: none; color: var(--cream-4); font-size: 1.1rem;
+  cursor: pointer; padding: 4px 6px; line-height: 1; flex-shrink: 0;
+}
+#pwaIosModal {
+  display: none; position: fixed; inset: 0; z-index: 10001;
+  background: rgba(0,0,0,0.72); align-items: flex-end; justify-content: center;
+}
+#pwaIosModal .ios-sheet {
+  width: 100%; max-width: 480px; background: var(--ink-1);
+  border: 0.5px solid rgba(232,184,74,0.25); border-bottom: none;
+  border-radius: 18px 18px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+  font-family: 'Tajawal', sans-serif; color: var(--cream-1);
+}
+#pwaIosModal h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; margin-bottom: 14px; color: var(--gold-0); }
+#pwaIosModal ol { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 10px; }
+#pwaIosModal li { font-size: 0.85rem; line-height: 1.6; color: var(--cream-2); }
+#pwaIosModal li b { color: var(--cream-0); }
+#pwaIosModal .ios-share-icon, #pwaIosModal .ios-add-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 5px; background: rgba(232,184,74,0.15);
+  color: var(--gold-0); font-size: 13px; vertical-align: -5px; margin: 0 2px;
+}
+#pwaIosModal button.ios-done {
+  width: 100%; margin-top: 18px; background: linear-gradient(135deg, var(--gold-0), var(--gold-2));
+  color: var(--ink-0); border: none; border-radius: 10px; padding: 12px; font-weight: 700;
+  font-family: inherit; font-size: 0.9rem; cursor: pointer;
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"
   onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js';document.head.appendChild(s);"></script>
@@ -1831,6 +1920,27 @@ table.rdv-compact-table tbody td { padding: 11px var(--s-sm); font-size: 0.82rem
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 19h16"/></svg>
   تثبيت التطبيق
 </button>
+
+<!-- ═══ iOS Safari — بانر + دليل "إضافة للشاشة الرئيسية" (لا يوجد beforeinstallprompt على iOS) ═══ -->
+<div id="pwaIosBanner">
+  <div class="ios-icon" onclick="window.__pwaIosShowModal && window.__pwaIosShowModal()">🏮</div>
+  <div class="ios-text" onclick="window.__pwaIosShowModal && window.__pwaIosShowModal()">
+    <div class="ios-title">ثبّت التطبيق على شاشتك الرئيسية</div>
+    <div class="ios-sub">اضغط هنا لمعرفة الخطوات — <b>Share</b> ← <b>Add to Home Screen</b></div>
+  </div>
+  <button class="ios-close" onclick="window.__pwaIosDismiss && window.__pwaIosDismiss()" aria-label="إغلاق">✕</button>
+</div>
+<div id="pwaIosModal" onclick="event.target===this && window.__pwaIosCloseModal()">
+  <div class="ios-sheet">
+    <h3>📲 تثبيت التطبيق على آيفون / آيباد</h3>
+    <ol>
+      <li>اضغط زر <b>المشاركة</b> <span class="ios-share-icon">⬆️</span> في شريط سفاري السفلي (أو العلوي على الآيباد)</li>
+      <li>مرّر لأسفل واختر <b>"Add to Home Screen"</b> <span class="ios-add-icon">➕</span> (إضافة إلى الشاشة الرئيسية)</li>
+      <li>اضغط <b>"Add"</b> (إضافة) أعلى الشاشة لتأكيد التثبيت</li>
+    </ol>
+    <button class="ios-done" onclick="window.__pwaIosCloseModal()">فهمت، شكراً</button>
+  </div>
+</div>
 
 <!-- Login Page -->
 <div class="login-page" id="loginPage">
@@ -1911,7 +2021,7 @@ table.rdv-compact-table tbody td { padding: 11px var(--s-sm); font-size: 0.82rem
     </button>
 
     <div style="text-align:center; margin-top: var(--s-lg); font-size: 0.72rem; color: var(--cream-4);">
-      مؤسـسـة الرقـاعـي للنجف والاضاءة  &copy; 2026 · جميع الحقوق محفوظة
+      مؤسـسـة الرفـاعـي للنجف والاضاءة  &copy; 2026 · جميع الحقوق محفوظة
     </div>
   </div>
 </div>
@@ -3352,6 +3462,11 @@ table.rdv-compact-table tbody td { padding: 11px var(--s-sm); font-size: 0.82rem
         <label class="form-label">الوصف</label>
         <textarea class="form-control" id="pmDesc" rows="3" placeholder="وصف مختصر للمنتج..."></textarea>
         <span class="field-hint">تفاصيل إضافية تساعد فريق المبيعات أو تظهر في الكتالوج (اختياري).</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">لون المنتج <span style="text-transform:none;letter-spacing:0;color:var(--cream-4);">(اختياري)</span></label>
+        <input type="hidden" id="pmColor" value=""/>
+        <div id="pmColorSwatches" style="display:flex;gap:10px;flex-wrap:wrap;"></div>
       </div>
       <div style="display:flex;align-items:center;gap:var(--s-sm);">
         <input type="checkbox" id="pmActive" checked style="accent-color:var(--gold-1); width:16px; height:16px;"/>
@@ -4836,6 +4951,30 @@ async function loadProducts() {
   }
 }
 
+// ══════════ لون المنتج (اختياري) — white / gold / black ══════════
+const PRODUCT_COLORS = { white: 'أبيض', gold: 'ذهبي', black: 'أسود' };
+function colorBadgeHtml(color) {
+  if (!color || !PRODUCT_COLORS[color]) return '';
+  return `<span class="product-color-badge" data-color="${color}"><span class="dot"></span>${PRODUCT_COLORS[color]}</span>`;
+}
+function renderColorSwatches(selected) {
+  const box = document.getElementById('pmColorSwatches');
+  if (!box) return;
+  box.innerHTML = Object.entries(PRODUCT_COLORS).map(([key, label]) => `
+    <div class="color-swatch ${selected === key ? 'selected' : ''}" data-color="${key}" onclick="selectProductColor('${key}')">
+      <div class="dot"></div>
+      <div class="lbl">${label}</div>
+    </div>`).join('') + `
+    <div class="color-swatch ${!selected ? 'selected' : ''}" data-color="none" onclick="selectProductColor('')" style="justify-content:center;">
+      <div class="dot" style="background:transparent;border:1.5px dashed var(--cream-4);box-shadow:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--cream-4);">—</div>
+      <div class="lbl">بدون</div>
+    </div>`;
+}
+function selectProductColor(color) {
+  document.getElementById('pmColor').value = color;
+  renderColorSwatches(color);
+}
+
 function renderProducts() {
   const search = (document.getElementById('productSearch')?.value || '').toLowerCase();
   const catFilter = document.getElementById('productCategoryFilter')?.value || '';
@@ -4857,7 +4996,7 @@ function renderProducts() {
         : ''}
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" ${p.image_path ? 'style="display:none"' : ''}><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
     </div>
-    <div><div style="font-weight:600;color:var(--cream-0);">${p.name}</div>${p.name_en ? `<div style="font-size:0.72rem;color:var(--cream-4);">${p.name_en}</div>` : ''}</div>
+    <div><div style="font-weight:600;color:var(--cream-0);display:flex;align-items:center;gap:6px;">${p.name}${colorBadgeHtml(p.color)}</div>${p.name_en ? `<div style="font-size:0.72rem;color:var(--cream-4);">${p.name_en}</div>` : ''}</div>
   </div>`;
 
   renderResponsiveDataView('productsDataView', {
@@ -4928,6 +5067,7 @@ function openProductModal(productId = null) {
   document.getElementById('pmActive').checked = true;
   document.getElementById('pmFractional').checked = false;
   document.getElementById('productModalTitle').textContent = 'منتج جديد';
+  selectProductColor('');
 
   // Reset image
   resetProductImage();
@@ -4978,6 +5118,7 @@ async function editProduct(id) {
   document.getElementById('pmActive').checked = !!p.is_active;
   document.getElementById('pmFractional').checked = !!p.allow_fractional_qty;
   document.getElementById('productModalTitle').textContent = 'تعديل منتج';
+  selectProductColor(p.color || '');
 
   // Show existing image (if any), no new file selected yet
   resetProductImage();
@@ -5019,6 +5160,7 @@ async function saveProduct() {
   formData.append('cost_price', parseFloat(document.getElementById('pmCostPrice').value) || 0);
   formData.append('sale_price', parseFloat(document.getElementById('pmSalePrice').value) || 0);
   formData.append('min_stock_threshold', parseFloat(document.getElementById('pmMinStock').value) || 0);
+  formData.append('color', document.getElementById('pmColor').value || '');
   const lowStockMode = document.getElementById('pmLowStockMode').value;
   formData.append('low_stock_mode', lowStockMode);
   if (lowStockMode === 'per_location') {
@@ -6194,7 +6336,7 @@ function addPOItem() {
   row.innerHTML = `
     <select class="form-control" style="font-size:0.8rem;" onchange="recalcPO()">
       <option value="">اختر منتجاً...</option>
-      ${state.products.filter(p=>p.is_active).map(p=>`<option value="${p.id}" data-cost="${p.cost_price}">${p.name}</option>`).join('')}
+      ${state.products.filter(p=>p.is_active).map(p=>`<option value="${p.id}" data-cost="${p.cost_price}">${p.name}${p.color && PRODUCT_COLORS[p.color] ? ` — ${PRODUCT_COLORS[p.color]}` : ''}</option>`).join('')}
     </select>
     <input type="number" class="form-control" min="0.01" step="0.01" placeholder="1" value="1" style="font-size:0.82rem;" oninput="recalcPO()"/>
     <input type="number" class="form-control" min="0" step="0.01" placeholder="0.00" style="font-size:0.82rem;" oninput="recalcPO()"/>
@@ -8349,6 +8491,7 @@ function renderReturns(list) {
 }
 RDV_PAGE_REFRESHERS['sales-returns'] = filterReturns;
 
+
 // ── إنشاء مرتجع جديد ──
 // خطوة 1: بحث عن الفاتورة برقمها → استخراج بنودها وحساب الكمية المتاحة للإرجاع (الكمية - ما تم إرجاعه سابقاً)
 async function openReturnModal() {
@@ -8545,7 +8688,7 @@ async function returnRepairedToCustomer(id) {
 
 // ── إشعار/فاتورة المرتجع القابلة للطباعة — نفس الهوية البصرية لباقي مستندات النظام ──
 function buildReturnDocumentHTML(ret, items) {
-  const company = state.settings || { company_name: 'مؤسـسـة الرقـاعـي للنجف والاضاءة', company_name_en: 'Al-Rifai Chandeliers & Lighting' };
+  const company = state.settings || { company_name: 'مؤسـسـة الرفـاعـي للنجف والاضاءة', company_name_en: 'Al-Rifai Chandeliers & Lighting' };
   const rows = (items || []).map(it => `
     <tr>
       <td style="font-weight:600;padding:8px 12px;">${it.product_name || '—'}</td>
@@ -8845,7 +8988,7 @@ function buildInvoiceHTML({ invoice, items }, mode = 'a4') {
   const fontSize = isA4 ? '13px' : '11px';
   const logoUrl = '/favicon.svg';
   const company = state.settings || {
-    company_name: 'مؤسـسـة الرقـاعـي للنجف والاضاءة', company_name_en: 'Al-Rifai Chandeliers & Lighting',
+    company_name: 'مؤسـسـة الرفـاعـي للنجف والاضاءة', company_name_en: 'Al-Rifai Chandeliers & Lighting',
     address: '', phone: '', phone2: '',
   };
 
@@ -9113,20 +9256,6 @@ function buildInvoiceHTML({ invoice, items }, mode = 'a4') {
       <span>الحالة: <span class="s-badge ${statusCls}">${invStatusLabel[invoice.status] || invoice.status}</span></span>
       <span style="font-size:11px;color:#777;">نوع الدفع: <strong>${payTypeLabel[invoice.payment_type] || '—'}</strong></span>
     </div>
-    ${(invoice.installments || []).length ? `
-    <div class="install-section">
-      <div class="section-title">جدول الأقساط</div>
-      <div class="install-summary">
-        <div class="i-card"><div class="i-lbl">عدد الأقساط</div><strong>${installmentSummary.count} قسط</strong></div>
-        ${installmentSummary.months !== null ? `<div class="i-card"><div class="i-lbl">مدة التقسيط</div><strong>~${installmentSummary.months} شهر تقريباً</strong></div>` : ''}
-        <div class="i-card"><div class="i-lbl">أول قسط</div><strong>${fmt(installmentSummary.first.amount)} ج.م</strong> — ${new Date(installmentSummary.first.due_date).toLocaleDateString('ar-EG')}</div>
-        <div class="i-card"><div class="i-lbl">آخر قسط</div><strong>${fmt(installmentSummary.last.amount)} ج.م</strong> — ${new Date(installmentSummary.last.due_date).toLocaleDateString('ar-EG')}</div>
-      </div>
-      <table class="inst-table">
-        <thead><tr><th>القسط</th><th style="text-align:center;">تاريخ الاستحقاق</th><th style="text-align:left;">المبلغ</th><th style="text-align:center;">الحالة</th></tr></thead>
-        <tbody>${installmentRows}</tbody>
-      </table>
-    </div>` : ''}
     ${invoice.payment_type === 'credit' && invoice.due_date ? `
     <div class="note-box credit">📌 <strong>تاريخ استحقاق الأجل:</strong> ${new Date(invoice.due_date).toLocaleDateString('ar-EG')}</div>` : ''}
     ${invoice.notes ? `<div class="note-box">📝 ${invoice.notes}</div>` : ''}
@@ -9156,20 +9285,12 @@ function buildInvoiceHTML({ invoice, items }, mode = 'a4') {
   <div class="total-row grand"><span>الإجمالي</span><span>${fmt(invoice.total)} ج.م</span></div>
   ${invoice.paid_amount > 0 ? `<div class="total-row"><span>المدفوع</span><span>${fmt(invoice.paid_amount)} ج.م</span></div>` : ''}
   ${invoice.balance_due > 0 ? `<div class="total-row" style="font-weight:700;color:#c00;"><span>المتبقي</span><span>${fmt(invoice.balance_due)} ج.م</span></div>` : ''}
-  ${installmentSummary ? `
-  <div class="divider"></div>
-  <div style="font-size:10px;font-weight:700;margin-bottom:3px;">📆 تفاصيل التقسيط:</div>
-  <div style="font-size:10px;">عدد الأقساط: ${installmentSummary.count} قسط</div>
-  ${installmentSummary.months !== null ? `<div style="font-size:10px;">مدة التقسيط: ~${installmentSummary.months} شهر</div>` : ''}
-  <div style="font-size:10px;">أول قسط: ${fmt(installmentSummary.first.amount)} ج.م — ${new Date(installmentSummary.first.due_date).toLocaleDateString('ar-EG')}</div>
-  <div style="font-size:10px;">آخر قسط: ${fmt(installmentSummary.last.amount)} ج.م — ${new Date(installmentSummary.last.due_date).toLocaleDateString('ar-EG')}</div>
-  ` : ''}
   ${invoice.payment_type === 'credit' && invoice.due_date ? `
   <div class="divider"></div>
   <div style="font-size:10px;">📌 تاريخ استحقاق الأجل: ${new Date(invoice.due_date).toLocaleDateString('ar-EG')}</div>
   ` : ''}
   ${invoice.notes ? `<div class="divider"></div><div style="font-size:10px;">📝 ${invoice.notes}</div>` : ''}
-  <div class="footer"> بمؤسسة الرقـاعـي للنجف والاضاءة<br>شكراً لثقتكم</div>
+  <div class="footer"> بمؤسسة الرفـاعـي للنجف والاضاءة<br>شكراً لثقتكم</div>
   `}
 </div>
 <script>window.onload=()=>{window.print();}<\/script>
@@ -9182,7 +9303,7 @@ function buildInvoiceHTML({ invoice, items }, mode = 'a4') {
 //    (نفس الألوان والتخطيط)، لكن مُصمَّمة خصيصاً لأمر الشراء من المورد ───
 function buildSupplierInvoiceHTML(order, items) {
   const company = state.settings || {
-    company_name: 'مؤسـسـة الرقـاعـي للنجف والاضاءة', company_name_en: 'Al-Rifai Chandeliers & Lighting',
+    company_name: 'مؤسـسـة الرفـاعـي للنجف والاضاءة', company_name_en: 'Al-Rifai Chandeliers & Lighting',
     address: '', phone: '', phone2: '',
   };
 
@@ -9325,7 +9446,7 @@ async function printSupplierInvoiceA4(id) {
 
 // ─── إذن استلام بضاعة (Goods Receipt) — نفس الهوية البصرية أيضاً ───
 function buildGoodsReceiptHTML(receipt, items) {
-  const company = state.settings || { company_name: 'مؤسـسـة الرقـاعـي للنجف والاضاءة', company_name_en: 'Al-Rifai Chandeliers & Lighting', address: '', phone: '' };
+  const company = state.settings || { company_name: 'مؤسـسـة الرفـاعـي للنجف والاضاءة', company_name_en: 'Al-Rifai Chandeliers & Lighting', address: '', phone: '' };
   const rows = (items || []).map(it => `
     <tr>
       <td style="font-weight:600;padding:8px 12px;">${it.product_name || '—'}</td>
@@ -9435,7 +9556,7 @@ function buildWhatsAppMessage(invoice, items, installments) {
   ).join('\n');
 
   const wa_pay = { cash:'نقداً', credit:'آجل', installment:'تقسيط', mixed:'مختلط' };
-  const company = state.settings || { company_name: 'مؤسـسـة الرقـاعـي للنجف والاضاءة' };
+  const company = state.settings || { company_name: 'مؤسـسـة الرفـاعـي للنجف والاضاءة' };
 
   let msg = `🏮 *${company.company_name}*\n`;
   if (company.address) msg += `📍 ${company.address}\n`;
@@ -10247,7 +10368,7 @@ async function loadCollectionsReport() {
 
 function printCollectionsReport() {
   if (!_colLastReport || !_colLastReport.rows.length) return;
-  const company = state.settings || { company_name: 'مؤسـسـة الرقـاعـي للنجف والاضاءة' };
+  const company = state.settings || { company_name: 'مؤسـسـة الرفـاعـي للنجف والاضاءة' };
   const r = _colLastReport;
   const filterLabel = [r.governorate, r.area].filter(Boolean).join(' — ') || 'كل المحافظات والمناطق';
 
@@ -10696,6 +10817,47 @@ async function saveSettings() {
     if (btn) btn.style.display = 'none';
     if (typeof toast === 'function') toast('تم تثبيت التطبيق بنجاح ✓', 'success');
   });
+
+  // ── iOS/iPadOS Safari: لا يوجد beforeinstallprompt إطلاقاً على هذه
+  //    المنصة (قرار من آبل، مش قصور تقني في هذا الكود) — البديل الوحيد
+  //    هو دليل يدوي واضح لخطوات "إضافة للشاشة الرئيسية" عبر Safari. ──
+  (function iosInstallGuide() {
+    const ua = window.navigator.userAgent || '';
+    const platform = window.navigator.platform || '';
+    // iPadOS 13+ بيبعت User-Agent مطابق تماماً لسفاري على ماك — الفرق
+    // الوحيد الموثوق هو دعم اللمس (maxTouchPoints) على جهاز MacIntel
+    const isIosDevice = /iPad|iPhone|iPod/.test(ua)
+      || (platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isSafariBrowser = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|mercury/.test(ua);
+    const isStandaloneAlready = window.navigator.standalone === true
+      || window.matchMedia('(display-mode: standalone)').matches;
+
+    if (!isIosDevice || !isSafariBrowser || isStandaloneAlready) return;
+
+    const DISMISS_KEY = 'pwaIosBannerDismissedAt';
+    const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) || 0);
+    const daysSinceDismiss = (Date.now() - dismissedAt) / (1000 * 60 * 60 * 24);
+    // بانر مرة واحدة، وبعدين يرجع يظهر تاني بعد ١٤ يوم لو لسه ماثبّتش —
+    // مش نافذة تظهر كل مرة تفتح فيها التطبيق (مزعج)، لكن مش تختفي للأبد
+    if (dismissedAt && daysSinceDismiss < 14) return;
+
+    const banner = document.getElementById('pwaIosBanner');
+    if (banner) banner.style.display = 'flex';
+
+    window.__pwaIosDismiss = function () {
+      localStorage.setItem(DISMISS_KEY, String(Date.now()));
+      if (banner) banner.style.display = 'none';
+    };
+    window.__pwaIosShowModal = function () {
+      const modal = document.getElementById('pwaIosModal');
+      if (modal) modal.style.display = 'flex';
+    };
+    window.__pwaIosCloseModal = function () {
+      const modal = document.getElementById('pwaIosModal');
+      if (modal) modal.style.display = 'none';
+      window.__pwaIosDismiss();
+    };
+  })();
 
   // ── شارة "لا يوجد اتصال" ──
   function updateOnlineBadge() {

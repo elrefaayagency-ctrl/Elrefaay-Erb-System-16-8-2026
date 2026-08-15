@@ -15,7 +15,7 @@ const rateLimit = require('express-rate-limit');
 const logger = require('./src/utils/logger');
 
 const { initDatabase } = require('./src/db/database');
-const { createSchema, seedInitialData, createProcurementSchema, migrateProcurementSchema, migrateInventoryAlertsSchema, migratePurchasingSchema, migrateCollectionSchema, migrateNotificationsSchema, migrateReturnsSchema, createSalesSchema, createPhase4Schema, migratePerformanceIndexes } = require('./src/db/schema');
+const { createSchema, seedInitialData, createProcurementSchema, migrateProcurementSchema, migrateInventoryAlertsSchema, migratePurchasingSchema, migrateCollectionSchema, migrateNotificationsSchema, migrateReturnsSchema, createSalesSchema, createPhase4Schema, migratePerformanceIndexes, migrateProductColorSchema } = require('./src/db/schema');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -193,6 +193,7 @@ async function startServer() {
     await migrateNotificationsSchema();
     await migrateReturnsSchema();
     await migratePerformanceIndexes();
+    await migrateProductColorSchema();
     await seedInitialData();
 
     // مصالحة تاريخية لأقساط اتأثرت بباج قديم (دفعات عامة ماتوزّعتش على
